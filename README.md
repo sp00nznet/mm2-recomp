@@ -32,7 +32,8 @@ best image; an `.iso` or a folder of the files plays without that music.
 
 ### The setup script
 
-It needs pcrecomp changes that may not be in pcrecomp's main yet; until they are, it stops and says so.
+Tested from a fresh clone on a Windows test VM that had Python, Git and the Build Tools: about two
+minutes. It needs pcrecomp changes that may not be in pcrecomp's main yet; until they are, it stops and says so.
 
 1. Download this repository and unzip it somewhere with 1.5 GB free.
 2. Windows: double-click **`Setup.cmd`** and give it the CD or its image. Linux and macOS: not yet.
@@ -70,8 +71,8 @@ raced on one keyboard. Nobody has played it by hand yet.
 |---|---|
 | Lift | 2,777 functions, 0 errors |
 | Films, menus, options | ✅ |
-| A Challenge race, start to finish, and the next one | ✅ at 59.4 frames a second (the hardware's rate is 59.7) |
-| Two players on one keyboard | ✅ |
+| A Challenge race, start to finish, and the next one | ✅ at 59.7 frames a second, the hardware's rate |
+| Two and three players on one keyboard | ✅ races start and the keys drive the cars |
 | Joysticks, so three and four players in full | not yet |
 | Effects, music, the CD's race music | play; measured, not listened to |
 | Linux, macOS | not yet |
@@ -85,7 +86,7 @@ Real output of the recompiled program, saved from the game's own framebuffer:
 | | |
 |---|---|
 | ![The opening film](docs/screenshots/film.png) | ![Main menu](docs/screenshots/main-menu.png) |
-| ![The start of a race](docs/screenshots/race-start.png) | ![The last lap](docs/screenshots/last-lap.png) |
+| ![The start of a race](docs/screenshots/race-start.png) | ![Qualified, in second place](docs/screenshots/qualified.png) |
 | ![Two players on the breakfast table](docs/screenshots/two-players-start.png) | ![Red pulls away](docs/screenshots/two-players.png) |
 
 ## Documentation

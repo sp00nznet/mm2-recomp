@@ -32,6 +32,8 @@ that car goes, so it needs a race against the computer. `follow 0` lets go.
 
 ## The route to a race
 
+Keys pressed while a screen fades are lost: leave 4 seconds between them on a slow machine.
+
 | Screen | Do |
 |---|---|
 | Codemasters film, logo, second film | `esc` leaves each |
