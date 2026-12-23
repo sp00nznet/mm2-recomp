@@ -1,0 +1,17 @@
+{
+  "title": "Micro Machines 2",
+  "repo": "sp00nznet/mm2-recomp",
+  "accent": "#2f7fd0",
+  "note": {
+    "default": "The build takes a few minutes and about 1.5 GB. Python (with pefile and capstone) and the Visual Studio Build Tools with clang-cl (about 4 GB, 15 to 30 minutes more) are installed if they are missing. Choose the folder holding the .cue and .bin files of your Micro Machines 2: Special Edition CD (DOS): the music is on the disc's audio tracks. An .iso, or the CD's files, work too, without that music."
+  },
+  "game": {
+    "name": "Micro Machines 2: Special Edition (DOS CD)",
+    "files": ["MM2/MM2.SHR|*.cue|*.iso"]
+  },
+  "sources": [{ "repo": "sp00nznet/pcrecomp", "ref": "main", "dir": "pcrecomp" }],
+  "setup": {
+    "default": ["cmd", "/c", "Setup.cmd", "-Yes", "-GameDir", "{game}"]
+  },
+  "play": "Micro Machines 2.lnk"
+}

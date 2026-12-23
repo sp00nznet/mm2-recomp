@@ -1,0 +1,23 @@
+# Status
+
+2026-12-23. Every line marked "works" was seen in a headless run of the recompiled program, in its
+own frames.
+
+| Stage | State |
+|---|---|
+| Unpacking the disc | works from a CUE and from a folder: 270 files, every stream ends on its stored size. An `.iso` is untested |
+| Lift of `_MM2_.EXE` | 2,777 functions, 0 errors |
+| Films (`.ZLO`), the Supersonic logo, the attract loop | work |
+| Menus: players, controls, game type, drivers, Extra Options, the construction kit's first menus | work |
+| Challenge race 1, "Training Camp" | works: three laps with player 1's own keys, 2nd place, "You have qualified!", and race 2 loads and starts |
+| Speed | 59.4 frames a second over 10 s; the hardware's refresh is 59.7 |
+| Two players, one keyboard, a single race | works: each set of keys moves its own car; not played to the end |
+| Three and four players | their control pages show; no race tried. The sets with JOY1 or JOY2 need joysticks, which the host does not have yet |
+| Pausing, leaving a race, leaving the game | work (exit code 0) |
+| Effects and music (Sound Blaster), the CD's race tracks | mixed into a WAV and measured; not listened to |
+| Head to Head, Super League, Time Trial, tournaments, teams, Party Play | untested |
+| Making, saving and racing a course of your own; saved records in a new run | untested |
+| The smaller screen sizes | untested |
+| The window, the pad | built in (pcrecomp's presenter); untested here |
+| `Setup.cmd` | untested |
+| Linux, macOS | no |
