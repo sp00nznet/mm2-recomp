@@ -33,7 +33,7 @@ best image; an `.iso` or a folder of the files plays without that music.
 ### The setup script
 
 Tested from a fresh clone on a Windows test VM that had Python, Git and the Build Tools: about two
-minutes. It needs pcrecomp changes that may not be in pcrecomp's main yet; until they are, it stops and says so.
+minutes. It needs an up-to-date pcrecomp `main` (23 December 2026 or later), and says so if yours is older.
 
 1. Download this repository and unzip it somewhere with 1.5 GB free.
 2. Windows: double-click **`Setup.cmd`** and give it the CD or its image. Linux and macOS: not yet.
