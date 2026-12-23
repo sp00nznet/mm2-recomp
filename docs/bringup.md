@@ -63,8 +63,37 @@ these sets:
 | Three on one keyboard | accelerate by itself; brake, left, right on Shift, Z, X; O, [, ]; keypad 4, 2, 3 |
 | Four | JOY1, JOY2 and either pair; or JOY1 and the three keyboard sets, accelerating by itself |
 
-The host has no joystick on the game's port yet, so the sets with JOY1 or JOY2 have nobody to drive
-those cars.
+### Joysticks and pads
+
+The game reads the game port (201h) itself. On its timer (1,193,182 / 397 Hz, a tick every 0.33 ms) it
+writes the port once a frame and counts on how many of the next ticks each axis's one-shot is still
+high. Without calibration 0 is left and 3 or more is right; "Set Joysticks" in the Extra Options asks
+for the four ends and keeps its own counts. pcrecomp's `dos32_joystick` answers with a 100k stick's
+times (24 us, 0.57 ms, 1.12 ms), taken on the tick's own due time, which count 0, 1 and 3. The
+calibration page then stores 0, 3, 0, 3, the counts the game starts with.
+
+Pad n is player n. Pads 1 and 2 are JOY1 and JOY2 on the port, for the players the control page gives a
+joystick. Where the page gives a player keys, that player's pad is added to his control byte after the
+game has read the keys (`mm_controls`, around 0x4051CE), so no pad presses a key that another car
+answers to. When players take turns, the pad of the player whose turn it is drives; if he has none, pad
+1 does.
+
+## The construction kit's pointer
+
+It is int 33h's, at half pixels across and 8 lines up. On the map the kit puts the pointer back every
+frame and takes what it moved, so there the window's mouse is passed on as movement (`mm_map`, around
+0x41CFAA, says when). In the block page "USE" keeps the map and "QUIT" throws it away. The map is 25x25
+blocks of 96 pixels, kept in `CONSTRUC\COURSnnn.DAT` by columns after a 27-byte head; a course needs a
+closed road of 30 to 174 blocks with a start in a vertical piece, or the kit calls it illegal (0x41D704
+walks the road upwards from the start and counts).
+
+## The view, and why it stays 320x224
+
+The view's size is two variables (0x472CC9, 0x472CCB: "Screen Size" sets them, 320x224 at most), but the
+rules read them too. Each step the car code (0x42701A and the same for the other three cars) sets a
+car's "on the screen" flag (0x470F75) from the scroll and those two sizes, and 0x423A8A takes a point
+from a car whose flag is clear. The computer's cars read the flags as well. A wider view would leave
+cars in the race that the original puts out, so it would change who wins: there is no such setting.
 
 ## Addresses
 
@@ -73,4 +102,10 @@ those cars.
 | 0x470DC5, 0x470DD7 | the cars' x and y, a word each, four cars |
 | 0x470E0D | their angle, 0 to 1023, 0 is up, clockwise |
 | 0x552A44 | the frame counter |
+| 0x4706B6 | the players' control bytes: 0x10 accelerate, 0x40 brake, 4 left, 8 right |
+| 0x488A10 | the control page's choice for one, two, three and four players, a word each |
+| 0x455D27 | the joysticks' buttons (0 pressed), then their four axis counts |
+| 0x472D17 | the counts that mean left and right: JOY1's two, JOY2's two |
+| 0x4726A5 | the line a menu's cursor is on |
+| 0x471635 | 1 while paused |
 | 0x56EFC8, 0x56EFB4, 0x56EFB0 | CD found, CD music on, its volume (1 high to 3 low) |

@@ -1,11 +1,9 @@
 # Roadmap
 
-- **Joysticks.** The game's port (201h) has none attached. Two pads there would give the three- and
-  four-player layouts that ask for JOY1 and JOY2, and proper steering for player 1.
-- **The window** on a real screen: 4:3, fullscreen, F10's settings, the pad.
+- **A real screen and real pads**: the window and four pads are tested on a VM's desktop, with a software
+  renderer and stand-in pads.
 - **Sound by ear**, against a recording of the original.
-- **Every vehicle and mode**: one Challenge race is finished; the rest of Challenge, Head to Head,
-  Super League, Time Trial, tournaments, teams and Party Play are unplayed.
-- **The construction kit**: make a course, save it, race it.
-- **A wider view** than 320x224, if the course drawing allows it.
+- **The rest of the game**: a race of nearly every kind has been played; the whole Challenge, a whole
+  league, a tournament and a Party Play to their ends have not, and only a few of the vehicles.
+- **The construction kit's** course and vehicle graphics editors, export and install.
 - Linux and macOS hosts.

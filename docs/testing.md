@@ -24,11 +24,16 @@ build\mm2.exe --headless --watchdog 60 --shot 5 film.bmp
 
 The file is taken and deleted as it is read, so write it elsewhere and rename it in place, and wait
 until it is gone before the next. Lines: a key (`enter`, `esc`, `up`, `q`), `+key` and `-key` to hold
-and let go, `shot PATH`, `burst N DT PREFIX` (N shots DT s apart), `peek ADDR N` (guest dwords, with
-the time), `dump FILE`, `where`, `vga`, `follow 1` / `follow 0`, `quit`.
+and let go, `shot PATH`, `burst N DT PREFIX` (N shots DT s apart), `pad N X B` (pad N, 1 to 4,
+held at X -1 to 1 with buttons B: JOY1 1, JOY2 2, JOY3 4, JOY4 8), `pad N off`, `peek ADDR N` (guest dwords, with
+the time), `dump FILE`, `where`, `vga`, `follow 1` / `follow 0`, `ptest DIR` (headless: the picture now, drawn at
+every scaling), `quit`.
 
 `follow N` drives player 1's car with its real keys (Q, O, P) in the trail of car N, which it records as
-that car goes, so it needs a race against the computer. `follow 0` lets go.
+that car goes, so it needs a race against the computer. `follow N pad` drives with pad 1 instead.
+`savetrail FILE` keeps the trail, and `loadtrail FILE` before a `follow` drives its first lap round and
+round where there is nobody to follow: Tiny Treehouse from a Super League race drives the Time Trial and
+the tournament's first race. `follow 0` lets go.
 
 ## The route to a race
 
@@ -44,6 +49,10 @@ Keys pressed while a screen fades are lost: leave 4 seconds between them on a sl
 | The course's card, the four drivers | `enter`, `enter` |
 | Race | `follow 1`; `esc` pauses, `esc` again leaves |
 | 2 Player: controls, single race, two drivers, course | `enter` through them, `up` `enter` at each "Change name?" |
+
+A menu's cursor is at 0x4726A5 (`peek` it before `enter`), and 0x4706A6 counts only while a race runs.
+Who drives whom: `peek 0x4706B4 2` while a pad or a key is held (players 1 to 4 are the bytes at
+0x4706B6 to 0x4706B9), and `peek 0x470E0D 2` before and after, the cars' angles.
 
 ## The frame rate
 

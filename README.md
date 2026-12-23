@@ -16,12 +16,17 @@ the Sound Blaster and the CD. The lift driver and the host come from the
 - **A window of its own.** F11 or Alt+Enter is fullscreen, F12 goes through the scalings (sharp,
   smooth, CRT, nearest, integer), F9 is vivid color, F10 the settings menu. The picture keeps its 4:3
   shape, and what you choose is saved in `mm2.ini`.
-- **An Xbox pad for player 1.** A or RT accelerates, B or LT brakes, the left stick steers; the d-pad,
-  X and Back work the menus. It presses the game's own keys; `controller.ini` beside the program
-  changes them (F10 opens it).
-- `--classic` starts with plain pixels and natural color, whatever the settings say.
+- **An Xbox pad for each player**, up to four. A or RT accelerates, B, X or LT brakes, the left stick or
+  the d-pad steers, Start pauses; in the menus A chooses and B goes back. Pad 1 is player 1 and so on,
+  whatever the game's control page says, and the keys keep working. Two pads are also the game's own
+  JOY1 and JOY2, so its layouts with joysticks work, and three or four can race.
+  `controller.ini` beside the program changes the buttons (F10 opens it).
+- **The mouse** works the construction kit in the window.
+- `--classic` starts with plain pixels and natural color, whatever the settings say, and leaves the pads
+  as plain joysticks: JOY1 and JOY2, nothing in the menus.
 
-This is the first round: it plays, and the remaster proper comes later.
+The race itself is untouched: the same speed, rules and 320x224 view
+([why it isn't wider](docs/bringup.md#the-view-and-why-it-stays-320x224)).
 
 ## Getting Started
 
@@ -64,16 +69,16 @@ menus, Esc goes back or pauses. Two to four players have their own sets, up to t
 
 ## Status
 
-**Playable:** a whole Challenge race has been driven to its finish by script, and two players have
-raced on one keyboard. Nobody has played it by hand yet.
+**Playable:** driven by script, the Challenge, Head to Head, Super League, Time Trial and tournament
+races and a course of our own all run to a finish, and one to four players each drive their own car.
+Nobody has played it by hand yet.
 
 | Stage | State |
 |---|---|
 | Lift | 2,777 functions, 0 errors |
 | Films, menus, options | ✅ |
 | A Challenge race, start to finish, and the next one | ✅ at 59.7 frames a second, the hardware's rate |
-| Two and three players on one keyboard | ✅ races start and the keys drive the cars |
-| Joysticks, so three and four players in full | not yet |
+| Two, three and four players, on keys, pads and both | ✅ each one drives only his own car |
 | Effects, music, the CD's race music | play; measured, not listened to |
 | Linux, macOS | not yet |
 
@@ -88,6 +93,7 @@ Real output of the recompiled program, saved from the game's own framebuffer:
 | ![The opening film](docs/screenshots/film.png) | ![Main menu](docs/screenshots/main-menu.png) |
 | ![The start of a race](docs/screenshots/race-start.png) | ![Qualified, in second place](docs/screenshots/qualified.png) |
 | ![Two players on the breakfast table](docs/screenshots/two-players-start.png) | ![Red pulls away](docs/screenshots/two-players.png) |
+| ![Four players at the start](docs/screenshots/four-players.png) | ![A course made in the construction kit](docs/screenshots/own-course.png) |
 
 ## Documentation
 

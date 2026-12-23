@@ -10,3 +10,12 @@
 - From the opening film to a race: a whole race driven by script to its finish and the next one
   started; two players racing on one keyboard.
 - `Setup.cmd` and the launcher's files.
+- Joysticks: two on the game port, from the first two pads, so JOY1 and JOY2 and the game's own
+  calibration work.
+- A pad for each player, up to four, in every control layout, the menus and the pause; buttons in
+  `controller.ini`. `--classic` leaves them as plain joysticks.
+- F10's menu lets every pad go, so no car drives on behind it.
+- The mouse works the construction kit in the window, on its map too.
+- Played by script: Head to Head, Super League, Time Trial, a two-player tournament, teams, Party Play,
+  and a course made, saved and raced.
+- The view stays 320x224: the rules put a car out by the view's size.

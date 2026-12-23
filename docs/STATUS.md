@@ -1,7 +1,7 @@
 # Status
 
-2026-12-23. Every line marked "works" was seen in a headless run of the recompiled program, in its
-own frames.
+2026-12-23. Every line marked "works" was seen in the recompiled program's own frames, in a headless
+run unless the line says "window".
 
 | Stage | State |
 |---|---|
@@ -11,14 +11,21 @@ own frames.
 | Menus: players, controls, game type, drivers, Extra Options, the construction kit's first menus | work |
 | Challenge race 1, "Training Camp" | works: three laps with player 1's own keys, 2nd place, "You have qualified!", and race 2 loads and starts |
 | Speed | 59.7 frames a second over 27 s of a race on a test VM, which is the hardware's refresh |
-| Two players, one keyboard, a single race | works: each set of keys moves its own car; not played to the end |
-| Three players, one keyboard, a single race | starts, three cars accelerating by themselves; the first and third sets of keys seen to steer |
-| Four players, and any set with JOY1 or JOY2 | their control pages show; they need joysticks, which the host does not have yet |
-| Pausing, leaving a race, leaving the game | work (exit code 0) |
+| Two players (keys; JOY1 and JOY2) | work: each pad and each set of keys changes its own player's control byte and car, and no other |
+| Three players (JOY1 and two sets of keys; JOY1, JOY2 and one; one keyboard) | the same, player 2 with [ and ] on the one-keyboard set included |
+| Four players (JOY1, JOY2 and two sets; JOY1 and the keyboard) | the same |
+| Set Joysticks | works, with pads 1 and 2: it stores 0, 3, 0, 3, the counts the game starts with |
+| Pausing, leaving a race, leaving the game | work (exit code 0); Start pauses and A goes on, on a pad |
 | Effects and music (Sound Blaster), the CD's race tracks | mixed into a WAV and measured; not listened to |
-| Head to Head, Super League, Time Trial, tournaments, teams, Party Play | untested |
-| Making, saving and racing a course of your own; saved records in a new run | untested |
+| Head to Head | works: a race played to "Winner!" and the podium |
+| Super League | works: division 4's first race to its end, 4th, and the league table with the points |
+| Time Trial | works: Tiny Treehouse, three laps, 1:16.04, "New race record" |
+| Tournament, two players | works: race 1 won, the results page, race 2 won; not played to the last race |
+| Four player teams, Party Play | start and run: drivers, course, the knockout tree, cars on the course; no race finished |
+| Making, saving and racing a course of your own | works: a 32-block loop laid with the keys and the mouse, saved, listed as "5 LOOP" and raced for three laps, 0:47.60. Drawing vehicles and blocks opens; nothing was drawn |
+| Saved records in a new run | work: the Time Trial record and the kit's are there after a restart |
 | The smaller screen sizes | untested |
-| The window, the pad | built in (pcrecomp's presenter); untested here |
+| The window (a VM's desktop, software renderer) | works: sizes, F11 and Alt+Enter, F12's five scalings, F9, F10's menu, the settings kept in `mm2.ini`, `--classic`; no real graphics card yet |
+| Pads (four stand-in ones, in the window) | work: menus, a four-player race, unplugged and back, ignored while another window is in front, all four let go while F10's menu is open, buttons changed in `controller.ini`; no real pad yet |
 | `Setup.cmd` | works from a fresh clone on a Windows VM, from the CUE, tools already there: 127 s; the exe it built ran the race above. Installing the tools, and the launcher, are untested |
 | Linux, macOS | no |

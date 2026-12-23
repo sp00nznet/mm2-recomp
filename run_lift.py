@@ -46,7 +46,9 @@ FORCED = {}
 
 # Functions the host takes over (src/runtime): address -> C name. The host's
 # function gets the lifted one, to call or not.
-OVERRIDES = {'mm2': {}}
+OVERRIDES = {'mm2': {0x4051CE: 'mm_controls',      # each player's controls, once a race step
+                     0x40F6E7: 'mm_press_q',       # "PRESS Q TO CONTINUE"
+                     0x41CFAA: 'mm_map'}}          # the construction kit's map, once a frame
 
 
 def head_disassemble_function(md, code, cs, start, end, heads):

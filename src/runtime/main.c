@@ -44,7 +44,7 @@ extern const uint32_t recomp_image_base, recomp_image_size, recomp_image_stack, 
 extern const uint8_t recomp_image[];
 
 static dos32_config cfg;
-static int headless, mute;
+static int headless, mute, classic;
 static const char* wav;
 static double seconds;
 static volatile LONG exit_code;
@@ -89,6 +89,18 @@ static int key_code(const char* k) {
     return 0;
 }
 
+/* The construction kit's pointer: it takes the driver's 640x200 as half pixels across and 8 lines
+ * further down (4133AFh), in a picture of 320x224. */
+static volatile DWORD map_at;            /* when its map last read the pointer */
+static void mm_mouse(int x, int y, int buttons) {
+    static int lx, ly;
+    /* On the map the kit puts the pointer back each frame and takes what it moved. */
+    if (map_at && GetTickCount() - map_at < 200) dos32_mouse_move(x - lx, y - ly, buttons);
+    else dos32_mouse(x, y > 8 ? y - 8 : 0, buttons);
+    lx = x; ly = y;
+}
+void mm_map(void (*lifted)(void)) { map_at = GetTickCount(); lifted(); }
+
 static void write_bmp(const char* path) {
     int w, h;
     static uint32_t frame[PIC_W * PIC_H];
@@ -127,12 +139,34 @@ static double now_s(void) {
 
 /* --mailbox FILE: lines dropped into FILE while the game runs are done as they
  * arrive, 0.4 s apart: a key or mouse action as in --keys, `shot PATH`,
- * `burst N DT PREFIX`, `where` (the lifted function running and the code
+ * `pad N X B` (a pad held so), `burst N DT PREFIX`, `where` (the lifted function running and the code
  * addresses on the guest stack), `peek ADDR N`, `dump FILE`, `follow N` (drive
- * round the track after car N), `vga` or `quit`. The file is
+ * round the track after car N), `savetrail FILE` and `loadtrail FILE` (its trail, to `follow` on a
+ * course with nobody ahead), `vga` or `quit`. The file is
  * deleted when read. Drives a headless run step by step. */
 static char mailbox[MAX_PATH];
-static int follow;                    /* the car whose trail to drive in, below */
+static int follow, follow_pad;        /* the car whose trail to drive in, below */
+static int trail[8192][2], trail_n, trail_lap;   /* trail_lap: read from a file, one lap, driven round and round */
+static void trail_file(const char* path, int save) {
+    FILE* f = fopen(path, save ? "w" : "r");
+    if (!f) return;
+    if (save) for (int i = 0; i < trail_n; i++) fprintf(f, "%d %d\n", trail[i][0], trail[i][1]);
+    else {
+        trail_n = 0;
+        while (trail_n < 8192 && fscanf(f, "%d %d", &trail[trail_n][0], &trail[trail_n][1]) == 2) trail_n++;
+        for (int i = 60; i < trail_n; i++)       /* back where it began: the lap */
+            if (abs(trail[i][0] - trail[0][0]) + abs(trail[i][1] - trail[0][1]) < 40) trail_n = i;
+        trail_lap = trail_n > 0;
+    }
+    printf("[drive] %d points %s\n", trail_n, path);
+    fclose(f);
+}
+static void on_pad(int n, const present_pad* p, unsigned buttons);
+static void test_pad(int n, double x, unsigned buttons) {   /* a pad with no pad: for headless runs */
+    present_pad p = { 0 };
+    p.lx = (float)x;
+    on_pad(n, &p, buttons);
+}
 static void read_mailbox(double t) {
     char line[MAX_PATH], mine[MAX_PATH + 4];
     snprintf(mine, sizeof mine, "%s.in", mailbox);   /* taken by renaming it: the next one can't be lost */
@@ -152,7 +186,20 @@ static void read_mailbox(double t) {
                 }
         }
         else if (!strcmp(line, "quit")) dos32_quit = 1;
-        else if (sscanf(line, "follow %d", &follow) == 1) { dos32_key(0x10, follow > 0); follow = follow < 0 || follow > 3 ? 0 : follow; }
+        else if (headless && !strncmp(line, "ptest ", 6)) present_test(line + 6);   /* the picture now, drawn at every scaling, into DIR; with a window its thread owns the device */
+        else if (sscanf(line, "follow %d", &follow) == 1) {   /* follow N pad: with pad 1 instead of the keys */
+            follow = follow < 0 || follow > 3 ? 0 : follow;
+            if (follow) follow_pad = strstr(line, "pad") != NULL;
+            if (follow_pad) test_pad(0, 0, follow > 0); else dos32_key(0x10, follow > 0);
+        }
+        else if (!strncmp(line, "savetrail ", 10)) trail_file(line + 10, 1);
+        else if (!strncmp(line, "loadtrail ", 10)) trail_file(line + 10, 0);
+        else if (!strncmp(line, "pad ", 4)) {   /* pad N X B: pad N (1-4) held at x -1..1 with buttons B (JOY1 1, JOY2 2, JOY3 4...); pad N off */
+            int n = 0, b = 0; double x = 0;
+            if (sscanf(line + 4, "%d %lf %i", &n, &x, &b) >= 2 && n >= 1 && n <= PRESENT_PADS) test_pad(n - 1, x, b);
+            else if (n >= 1 && n <= PRESENT_PADS) on_pad(n - 1, NULL, 0);
+            printf("[pad] %.3fs %s\n", now_s(), line + 4);
+        }
         else if (!strcmp(line, "vga")) dos32_vga_dump();
         else if (!strncmp(line, "dump ", 5)) {   /* dump FILE: the program's image and data as they are now */
             FILE* d = fopen(line + 5, "wb");
@@ -184,36 +231,49 @@ static void read_mailbox(double t) {
     remove(mine);
 }
 
-/* `follow N`: drives player one round the track, with the keys (Q, O, P), in the trail of car N
- * (1-3, an opponent; 0 stops). The game keeps its cars in tables of words, one entry a car. */
+/* `follow N`: drives player one round the track, with the keys (Q, O, P) or pad 1, in the trail of car N
+ * (1-3, an opponent; 0 stops), or in the trail of a file. The game keeps its cars in tables of words,
+ * one entry a car. */
 #define CAR_X(n) (*(int16_t*)dos32_mem(0x470DC5 + 2 * (n)))
 #define CAR_Y(n) (*(int16_t*)dos32_mem(0x470DD7 + 2 * (n)))
 #define CAR_ANGLE(n) (*(uint16_t*)dos32_mem(0x470E0D + 2 * (n)))   /* 0-1023 clockwise, 0 is up */
+static int off_trail(int i, int px, int py) {
+    int dx = trail[i][0] - px, dy = trail[i][1] - py;
+    return dx * dx + dy * dy;
+}
 static void drive(double t) {
-    static int trail[8192][2], n, at, steer;
+    static int at, steer;
     static double said;
     if (!follow) {                                   /* stopped: let go of the keys, forget the trail */
-        if (steer) dos32_key(steer > 0 ? 0x19 : 0x18, 0);
-        steer = n = at = 0;
+        if (steer && !follow_pad) dos32_key(steer > 0 ? 0x19 : 0x18, 0);
+        steer = at = 0;
+        if (!trail_lap) trail_n = 0;
         return;
     }
     int x = CAR_X(follow), y = CAR_Y(follow), px = CAR_X(0), py = CAR_Y(0), want = 0;
-    if (n < 8192 && (!n || abs(x - trail[n - 1][0]) + abs(y - trail[n - 1][1]) >= 8)) { trail[n][0] = x; trail[n++][1] = y; }
-    int best = at, bd = 1 << 30;                     /* the nearest point of the trail, from here on */
-    for (int i = at; i < n && i < at + 60; i++) {
-        int dx = trail[i][0] - px, dy = trail[i][1] - py;
-        if (dx * dx + dy * dy < bd) { bd = dx * dx + dy * dy; best = i; }
+    if (!trail_lap && trail_n < 8192 && (!trail_n || abs(x - trail[trail_n - 1][0]) + abs(y - trail[trail_n - 1][1]) >= 8)) {
+        trail[trail_n][0] = x; trail[trail_n++][1] = y;
     }
+    int n = trail_n, best = at, bd = 1 << 30;        /* the nearest point of the trail, from here on */
+    for (int i = 0; i < 60 && (trail_lap || at + i < n); i++) {
+        int j = (at + i) % n, d = off_trail(j, px, py);
+        if (d < bd) { bd = d; best = j; }
+    }
+    if (bd > 150 * 150)                              /* put back somewhere else: anywhere on it */
+        for (int j = 0; j < n; j++) { int d = off_trail(j, px, py); if (d < bd) { bd = d; best = j; } }
     at = best;
-    int k = at + 4 < n ? at + 4 : n - 1, dx = trail[k][0] - px, dy = trail[k][1] - py;
+    int k = at + 4 < n ? at + 4 : trail_lap ? (at + 4) % n : n - 1, dx = trail[k][0] - px, dy = trail[k][1] - py;
     if (dx * dx + dy * dy > 100) {
         int a = (int)(atan2(dx, -dy) * 512 / 3.14159265) - CAR_ANGLE(0);
         a = ((a + 512) & 1023) - 512;
         want = a > 40 ? 1 : a < -40 ? -1 : 0;
     }
     if (want != steer) {
-        if (steer) dos32_key(steer > 0 ? 0x19 : 0x18, 0);
-        if (want) dos32_key(want > 0 ? 0x19 : 0x18, 1);
+        if (follow_pad) test_pad(0, want, 1);
+        else {
+            if (steer) dos32_key(steer > 0 ? 0x19 : 0x18, 0);
+            if (want) dos32_key(want > 0 ? 0x19 : 0x18, 1);
+        }
         steer = want;
     }
     if (t - said >= 1) {
@@ -229,7 +289,7 @@ static void script_step(void) {
     if (mailbox[0] && ++tick % 40 == 0) read_mailbox(t);
     while (ishot < nshots && t >= shots[ishot].at) write_bmp(shots[ishot++].what);
     if (held_key && t >= release_at) {
-        if (held_key < 0) dos32_mouse(mouse_x, mouse_y, 0); else dos32_key(held_key, 0);
+        if (held_key < 0) mm_mouse(mouse_x, mouse_y, 0); else dos32_key(held_key, 0);
         held_key = 0;
     }
     while (!held_key && ikey < nkeys && t >= keys[ikey].at) {
@@ -249,7 +309,7 @@ static void script_step(void) {
             int click = w[0] == 'c' ? 1 : w[0] == 'r' ? 2 : 0;   /* screen pixels of the 320x200 frame */
             printf("[keys] %.1fs %s\n", t, keys[ikey].what);
             ikey++;
-            dos32_mouse(mx, my, click);
+            mm_mouse(mx, my, click);
             if (click) { held_key = -1; release_at = t + dur; mouse_x = mx; mouse_y = my; }
             continue;
         }
@@ -297,13 +357,81 @@ static int mm_frame(present_frame* f) {
     return 1;
 }
 
-/* The pad (pcrecomp's mapper, controller.ini beside the exe). */
-/* Player 1's keys. Stick and d-pad left/right are O/P in a race and also what the menus' arrows need,
-   so the d-pad drives the menus and the stick steers. */
-#define PAD_KEYS "; Micro Machines 2's Xbox controller (pcrecomp's mapper): player 1's own keys\r\n" \
-    "stick_left = O\r\nstick_right = P\r\n" \
-    "dpad_up = UPARROW\r\ndpad_down = DOWNARROW\r\ndpad_left = LEFTARROW\r\ndpad_right = RIGHTARROW\r\n" \
-    "a = Q\r\nb = A\r\nrt = Q\r\nlt = A\r\nx = ENTER\r\nstart = ENTER\r\nback = ESCAPE\r\n"
+/* ---- the pads: pad n drives player n (0-3) ----------------------------------
+ *
+ * Pads 0 and 1 are JOY1 and JOY2 on the emulated game port, which the game reads for the players its
+ * control page gives a joystick. Where that page gives player n a set of keys instead, pad n goes into
+ * his control byte beside them (mm_controls), so every pad drives its own car in every layout and no
+ * pad presses another player's keys. In the menus any pad works the arrows, Enter and Esc. --classic
+ * leaves only the two joysticks. */
+
+#define G16(va) (*(uint16_t*)dos32_mem(va))
+#define G8(va) (*dos32_mem(va))
+enum { B_ACCEL = 0x10, B_BRAKE = 0x40, B_LEFT = 4, B_RIGHT = 8 };      /* the game's control bytes, 0x4706B6 + player */
+static volatile uint8_t pad_bits[PRESENT_PADS], pad_on[PRESENT_PADS];
+static volatile double race_at = -1;                           /* when a race last read the controls */
+
+/* How many players' controls come from the joysticks (the first ones), by the layout chosen for n players. */
+static int joy_players(int n) {
+    int c = G16(0x488A10 + 2 * (n - 1));
+    return n == 1 ? c == 1 : n == 2 ? (c == 2 ? 1 : c == 3 ? 2 : 0) : n == 3 ? (c < 2 ? 1 : c == 2 ? 2 : 0) : c < 2 ? 2 : 1;
+}
+
+/* The game's own reader of every player's controls, once a race step. */
+void mm_controls(void (*lifted)(void)) {
+    lifted();
+    race_at = now_s();
+    if (classic) return;
+    if (G16(0x471711) == 1 && G16(0x472783) > 1) {             /* one at a time: whose turn it is */
+        int n = (G16(0x472AFF) - 1) & 3;
+        G8(0x4706B6) |= pad_bits[pad_on[n] ? n : 0];           /* one pad is handed on */
+        return;
+    }
+    int players = G16(0x471715) == 1 || G16(0x471711) == 1 ? 1 : G16(0x47166B);
+    if (players < 1 || players > 4) return;
+    for (int n = joy_players(players); n < players; n++) G8(0x4706B6 + n) |= pad_bits[n];
+}
+
+/* "Press Q to continue", "Press P to continue": the page wants one of two letters. */
+static volatile int ask_q;
+void mm_press_q(void (*lifted)(void)) { ask_q = 1; lifted(); ask_q = 0; }
+
+/* Pad n's state, from the mapper's thread or the mailbox. buttons, by controller.ini: JOY1 accelerate
+ * (menus: choose), JOY2 brake (menus: back), JOY3 pause, JOY4 Esc. */
+static void on_pad(int n, const present_pad* p, unsigned buttons) {
+    enum { UP, DOWN, LT, RT, B1, B2, B3, B4, NIN };
+    static int was[PRESENT_PADS][NIN], key[PRESENT_PADS][NIN];
+    unsigned d = p ? p->buttons : 0;
+    float x = p ? p->lx : 0, y = p ? p->ly : 0;
+    int in[NIN] = { y < -0.5f || d & PRESENT_PAD_UP, y > 0.5f || d & PRESENT_PAD_DOWN,
+                    x < -0.35f || d & PRESENT_PAD_LEFT, x > 0.35f || d & PRESENT_PAD_RIGHT,
+                    buttons & 1, buttons >> 1 & 1, buttons >> 2 & 1, buttons >> 3 & 1 };
+    int left = in[LT] && !in[RT], right = in[RT] && !in[LT];
+    pad_on[n] = p != NULL;
+    pad_bits[n] = (uint8_t)((in[B1] ? B_ACCEL : 0) | (in[B2] ? B_BRAKE : 0) | (left ? B_LEFT : 0) | (right ? B_RIGHT : 0));
+    /* The game steers left or right, no degrees: a stick pushed past the dead zone is all the way over.
+       With no pad the stick is there, in the middle: an empty port reads as hard right. */
+    if (n < 2) dos32_joystick(n, 1, right - left, in[DOWN] - in[UP], in[B1] | in[B2] << 1);
+
+    if (classic || !memcmp(in, was[n], sizeof in)) return;                /* nothing new (and maybe no game yet) */
+    int paused = G16(0x471635) == 1;                           /* no race steps while it is */
+    int race = paused || (now_s() - race_at < 0.25 && !G16(0x472BF5));   /* 472BF5: the game plays itself */
+    int yes = ask_q ? 0x10 : 0x1C;
+    int menu[NIN] = { 0xE048, 0xE050, 0xE04B, 0xE04D, yes, 0x01, yes, 0x01 };
+    int racing[NIN] = { 0, 0, 0, 0, 0, 0, 0x01, 0x01 };        /* Esc pauses */
+    int pause[NIN] = { 0, 0, 0, 0, 0x3B, 0x01, 0x3B, 0x01 };   /* F1 goes on, Esc leaves the race */
+    for (int i = 0; i < NIN; i++) {
+        if (in[i] == was[n][i]) continue;
+        was[n][i] = in[i];
+        if (in[i]) { if ((key[n][i] = (paused ? pause : race ? racing : menu)[i])) dos32_key(key[n][i], 1); }
+        else if (key[n][i]) { dos32_key(key[n][i], 0); key[n][i] = 0; }
+    }
+}
+
+#define PAD_KEYS "; Micro Machines 2: up to four Xbox controllers, one a player, all with these buttons.\r\n" \
+    "; JOY1 accelerate (menus: choose), JOY2 brake (menus: back), JOY3 pause, JOY4 Esc.\r\n" \
+    "; The left stick and the d-pad steer. A key's name instead (a = SPACE) is that key, first controller only.\r\n" \
+    "a = JOY1\r\nrt = JOY1\r\nb = JOY2\r\nx = JOY2\r\nlt = JOY2\r\nstart = JOY3\r\nback = JOY4\r\n"
 
 present_hooks present_title = {
     .name = "Micro Machines 2",
@@ -311,6 +439,7 @@ present_hooks present_title = {
     .section = "display",
     .frame = mm_frame,
     .key = dos32_key,
+    .mouse = mm_mouse,
     .mute = mm_mute,
 };
 
@@ -388,6 +517,7 @@ int main(int argc, char** argv) {
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--headless")) headless = 1;
         else if (!strcmp(argv[i], "--classic")) {      /* the monitor's plain pixels, whatever the ini says */
+            classic = 1;
             char* v[] = { argv[0], "--scale", "nearest", "--look", "natural" };
             for (int k = 1; k < 5; k++) present_arg(5, v, &k);
         }
@@ -443,6 +573,7 @@ int main(int argc, char** argv) {
     cfg.entry = recomp_entry_va;
     cfg.stack = recomp_image_stack;
     InitializeCriticalSection(&pic_lock);
+    for (int n = 0; n < 2; n++) dos32_joystick(n, 1, 0, 0, 0);     /* two sticks in the middle */
     dos32_on_retrace = take_picture;
     QueryPerformanceFrequency(&qpf);
     QueryPerformanceCounter(&qp0);
@@ -457,6 +588,7 @@ int main(int argc, char** argv) {
     if (mailbox[0] || nkeys || nshots || seconds > 0) CloseHandle(CreateThread(NULL, 0, script_thread, NULL, 0, NULL));
     HANDLE t = CreateThread(NULL, 256u << 20, game_thread, NULL, STACK_SIZE_PARAM_IS_A_RESERVATION, NULL);
     if (headless) { WaitForSingleObject(t, INFINITE); return (int)exit_code; }
+    present_pad_joysticks = on_pad;
     present_pad_keys(PAD_KEYS);
     present_run();                       /* until the window closes, or the game ends */
     dos32_quit = 1;
