@@ -96,6 +96,8 @@ if ((Exec ($pyargs + @('-c', 'import pefile, capstone'))) -ne 0) {
 
 # What the game needs from it: dos32's CD audio, its environment string and the short sound blocks.
 function Have-Toolkit {
+  # Test-Path first: Select-String throws on a missing file, whatever -ErrorAction says.
+  (Test-Path (Join-Path $Toolkit 'runtime\dos32\dos32.h')) -and (Test-Path (Join-Path $Toolkit 'runtime\dos32\sb.c')) -and
   (Select-String -Quiet -SimpleMatch 'const char* env;' (Join-Path $Toolkit 'runtime\dos32\dos32.h') -ErrorAction SilentlyContinue) -and
   (Select-String -Quiet -SimpleMatch 'static void feed(' (Join-Path $Toolkit 'runtime\dos32\sb.c') -ErrorAction SilentlyContinue)
 }
