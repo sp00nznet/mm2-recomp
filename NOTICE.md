@@ -19,7 +19,7 @@ repository and are excluded by `.gitignore`.
 
 | Path | From | License |
 |---|---|---|
-| `run_lift.py`, `build.cmd`, `src/runtime/main.c`, `tools/disas.py`, `tools/setup.ps1` | our [Jagged Alliance](https://github.com/sp00nznet/jagged-recomp), [Syndicate](https://github.com/sp00nznet/syndicate-recomp) and Mass Destruction recomps | MIT (ours) |
+| `run_lift.py`, `build.cmd`, `src/runtime/main.c`, `tools/disas.py`, `tools/setup.ps1` | our earlier DOS recomps, such as [Syndicate](https://github.com/sp00nznet/syndicate-recomp) | MIT (ours) |
 | the DOS/4GW host, the LE lifter, the archive's decompressor, the presenter (not vendored; built from a checkout beside this one) | [pcrecomp](https://github.com/sp00nznet/pcrecomp) | MIT (ours) |
 | the FM chip, inside pcrecomp | [ymfm](https://github.com/aaronsgiles/ymfm), Aaron Giles | BSD-3-Clause |
 

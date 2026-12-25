@@ -6,8 +6,8 @@ lifted to C and built into a host of its own. No emulator, no DOSBox.
 
 Built on the [pcrecomp](https://github.com/sp00nznet/pcrecomp) toolchain: its LE front end lifts the
 program, and its DOS/4GW host (`runtime/dos32`) answers DOS, DPMI, the VGA, the timer, the keyboard,
-the Sound Blaster and the CD. The lift driver and the host come from the
-[Jagged Alliance](https://github.com/sp00nznet/jagged-recomp) and Mass Destruction recomps.
+the Sound Blaster and the CD. The lift driver and the host come from our
+earlier DOS recomps, such as [Syndicate](https://github.com/sp00nznet/syndicate-recomp).
 
 ![Four bikes on the garden course](docs/screenshots/race.png)
 
@@ -71,7 +71,8 @@ menus, Esc goes back or pauses. Two to four players have their own sets, up to t
 
 **Playable:** driven by script, the Challenge, Head to Head, Super League, Time Trial and tournament
 races and a course of our own all run to a finish, and one to four players each drive their own car.
-Nobody has played it by hand yet.
+All of this ran on our test machines; nobody has played it by hand yet, listened to
+it, or tried a real pad.
 
 | Stage | State |
 |---|---|

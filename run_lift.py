@@ -5,8 +5,8 @@ _MM2_.EXE is one Watcom C/C++ 32-bit program for DOS/4GW (DOS4GW.EXE is loose
 beside it). pcrecomp's LE front end (tools/le/le_parse.py) lays the objects out
 at LOAD_BASE with every fixup applied; disasm32 finds the functions, lift32
 lifts them with dos=True (int, port I/O, cli/sti and segment loads call the DOS
-host, runtime/dos32), and generate.py writes the chunks. The driver is Jagged
-Alliance's, from Syndicate's.
+host, runtime/dos32), and generate.py writes the chunks. The driver comes
+from the Syndicate recomp's.
 
 Output goes to src/recomp/gen/mm2/, which is gitignored: it is derived from the
 game binary and never distributed.
