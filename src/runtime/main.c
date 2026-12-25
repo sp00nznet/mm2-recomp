@@ -518,6 +518,7 @@ int main(int argc, char** argv) {
         if (!strcmp(argv[i], "--headless")) headless = 1;
         else if (!strcmp(argv[i], "--classic")) {      /* the monitor's plain pixels, whatever the ini says */
             classic = 1;
+            present_title.section = "classic";     /* what is changed here is saved there: the player's settings stay */
             char* v[] = { argv[0], "--scale", "nearest", "--look", "natural" };
             for (int k = 1; k < 5; k++) present_arg(5, v, &k);
         }

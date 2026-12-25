@@ -19,3 +19,4 @@
 - Played by script: Head to Head, Super League, Time Trial, a two-player tournament, teams, Party Play,
   and a course made, saved and raced.
 - The view stays 320x224: the rules put a car out by the view's size.
+- What F9, F11 and F12 change in `--classic` is no longer saved over your own settings.
