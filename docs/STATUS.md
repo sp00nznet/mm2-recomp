@@ -27,5 +27,5 @@ run unless the line says "window".
 | The smaller screen sizes | untested |
 | The window (a VM's desktop, software renderer) | works: sizes, F11 and Alt+Enter, F12's five scalings, F9, F10's menu, the settings kept in `mm2.ini`, `--classic`; no real graphics card yet |
 | Pads (four stand-in ones, in the window) | work: menus, a four-player race, unplugged and back, ignored while another window is in front, all four let go while F10's menu is open, buttons changed in `controller.ini`; no real pad yet |
-| `Setup.cmd` | works from a fresh clone on a Windows VM, from the CUE, tools already there: 127 s; the exe it built ran the race above. Installing the tools, and the launcher, are untested |
+| `Setup.cmd` | works from a fresh clone on a Windows VM, from the CUE, tools already there: 127 s; the exe it built ran the race above. Again on 2026-12-25 with the pcrecomp `main` of that day (c5ef977) and the folder holding the CUE: 114 s, then race 1 to its podium by script (4th, not qualified) at 59.7 frames a second. Installing the tools, and the launcher, are untested |
 | Linux, macOS | no |
